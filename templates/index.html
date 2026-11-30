@@ -1,0 +1,964 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cyber First Aid Clinic — Enterprise Edition</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;500;600;700&family=Exo+2:wght@300;400;600;800&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --red:      #ef4444;
+      --red-dim:  #7f1d1d;
+      --orange:   #f97316;
+      --yellow:   #eab308;
+      --green:    #22c55e;
+      --cyan:     #06b6d4;
+      --slate-50: #f8fafc;
+      --slate-200:#e2e8f0;
+      --slate-400:#94a3b8;
+      --slate-600:#475569;
+      --slate-700:#334155;
+      --slate-800:#1e293b;
+      --slate-850:#172033;
+      --slate-900:#0f172a;
+      --slate-950:#080e1a;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background-color: var(--slate-950);
+      color: var(--slate-200);
+      font-family: 'Exo 2', sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ── Animated grid background ──────────────────────────── */
+    .grid-bg {
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(239,68,68,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(239,68,68,0.03) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+      z-index: 0;
+    }
+    .grid-bg::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse 80% 60% at 50% 0%, rgba(239,68,68,0.07) 0%, transparent 70%);
+    }
+
+    /* ── Scanline overlay ───────────────────────────────────── */
+    .scanlines {
+      position: fixed;
+      inset: 0;
+      background: repeating-linear-gradient(
+        0deg,
+        transparent,
+        transparent 2px,
+        rgba(0,0,0,0.08) 2px,
+        rgba(0,0,0,0.08) 4px
+      );
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* ── Monospace / terminal font ──────────────────────────── */
+    .mono { font-family: 'Share Tech Mono', monospace; }
+    .heading { font-family: 'Rajdhani', sans-serif; font-weight: 700; letter-spacing: 0.04em; }
+
+    /* ── Header glow ────────────────────────────────────────── */
+    .header-glow {
+      text-shadow: 0 0 30px rgba(239,68,68,0.6), 0 0 60px rgba(239,68,68,0.3);
+    }
+
+    /* ── Red accent line ────────────────────────────────────── */
+    .accent-line {
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--red), transparent);
+    }
+
+    /* ── Panel card ─────────────────────────────────────────── */
+    .panel {
+      background: rgba(15,23,42,0.85);
+      border: 1px solid rgba(239,68,68,0.2);
+      border-radius: 4px;
+      backdrop-filter: blur(8px);
+      position: relative;
+      overflow: hidden;
+    }
+    .panel::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--red), transparent);
+      opacity: 0.6;
+    }
+    .panel-critical::before { background: linear-gradient(90deg, transparent, var(--red), transparent); }
+    .panel-high::before     { background: linear-gradient(90deg, transparent, var(--orange), transparent); }
+    .panel-medium::before   { background: linear-gradient(90deg, transparent, var(--yellow), transparent); }
+
+    /* ── Textarea ───────────────────────────────────────────── */
+    .cyber-textarea {
+      background: rgba(8,14,26,0.9);
+      border: 1px solid rgba(239,68,68,0.25);
+      color: var(--slate-200);
+      font-family: 'Exo 2', sans-serif;
+      font-size: 0.95rem;
+      line-height: 1.6;
+      resize: vertical;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      border-radius: 4px;
+      width: 100%;
+      padding: 14px 16px;
+    }
+    .cyber-textarea::placeholder { color: var(--slate-600); }
+    .cyber-textarea:focus {
+      border-color: rgba(239,68,68,0.6);
+      box-shadow: 0 0 0 2px rgba(239,68,68,0.1), 0 0 20px rgba(239,68,68,0.05);
+    }
+
+    /* ── Buttons ────────────────────────────────────────────── */
+    .btn-primary {
+      background: linear-gradient(135deg, #dc2626, #b91c1c);
+      color: white;
+      border: 1px solid rgba(239,68,68,0.4);
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 700;
+      font-size: 1rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 12px 32px;
+      border-radius: 3px;
+      cursor: pointer;
+      transition: all 0.2s;
+      position: relative;
+      overflow: hidden;
+    }
+    .btn-primary:hover {
+      background: linear-gradient(135deg, #ef4444, #dc2626);
+      box-shadow: 0 0 20px rgba(239,68,68,0.4), 0 0 40px rgba(239,68,68,0.15);
+      transform: translateY(-1px);
+    }
+    .btn-primary:active { transform: translateY(0); }
+    .btn-primary:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: none;
+    }
+
+    .btn-secondary {
+      background: transparent;
+      color: var(--slate-400);
+      border: 1px solid rgba(148,163,184,0.25);
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 600;
+      font-size: 0.9rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 9px 20px;
+      border-radius: 3px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .btn-secondary:hover {
+      border-color: rgba(239,68,68,0.4);
+      color: var(--red);
+      background: rgba(239,68,68,0.06);
+    }
+    .btn-secondary:disabled { opacity: 0.3; cursor: not-allowed; }
+
+    /* ── Spinner ────────────────────────────────────────────── */
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .spinner {
+      width: 20px; height: 20px;
+      border: 2px solid rgba(239,68,68,0.3);
+      border-top-color: var(--red);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      display: inline-block;
+    }
+
+    /* ── Shimmer loading ────────────────────────────────────── */
+    @keyframes shimmer {
+      0%   { background-position: -400px 0; }
+      100% { background-position: 400px 0; }
+    }
+    .shimmer-line {
+      background: linear-gradient(90deg, rgba(30,41,59,0.6) 25%, rgba(51,65,85,0.8) 50%, rgba(30,41,59,0.6) 75%);
+      background-size: 800px 100%;
+      animation: shimmer 1.5s infinite linear;
+      border-radius: 3px;
+      height: 14px;
+    }
+
+    /* ── Severity badge ─────────────────────────────────────── */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      border-radius: 2px;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+    .badge-critical {
+      background: rgba(239,68,68,0.15);
+      border: 1px solid rgba(239,68,68,0.4);
+      color: var(--red);
+    }
+    .badge-high {
+      background: rgba(249,115,22,0.15);
+      border: 1px solid rgba(249,115,22,0.4);
+      color: var(--orange);
+    }
+    .badge-medium {
+      background: rgba(234,179,8,0.15);
+      border: 1px solid rgba(234,179,8,0.4);
+      color: var(--yellow);
+    }
+    .badge-low {
+      background: rgba(34,197,94,0.15);
+      border: 1px solid rgba(34,197,94,0.4);
+      color: var(--green);
+    }
+
+    /* ── Confidence bar ─────────────────────────────────────── */
+    .conf-bar-track {
+      height: 6px;
+      background: rgba(30,41,59,0.8);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+    .conf-bar-fill {
+      height: 100%;
+      border-radius: 99px;
+      transition: width 1.2s cubic-bezier(0.22, 1, 0.36, 1);
+      background: linear-gradient(90deg, #ef4444, #f97316);
+    }
+
+    /* ── Step item ──────────────────────────────────────────── */
+    .step-item {
+      display: flex;
+      gap: 12px;
+      padding: 10px 0;
+      border-bottom: 1px solid rgba(30,41,59,0.7);
+    }
+    .step-item:last-child { border-bottom: none; }
+    .step-num {
+      font-family: 'Share Tech Mono', monospace;
+      color: var(--red);
+      font-size: 0.75rem;
+      min-width: 28px;
+      padding-top: 1px;
+    }
+    .step-text {
+      font-size: 0.9rem;
+      line-height: 1.55;
+      color: var(--slate-200);
+    }
+
+    /* ── AI response prose ──────────────────────────────────── */
+    .ai-prose {
+      font-size: 0.95rem;
+      line-height: 1.7;
+      color: var(--slate-200);
+      white-space: pre-wrap;
+    }
+
+    /* ── Alert banner ───────────────────────────────────────── */
+    .alert-banner {
+      background: rgba(239,68,68,0.08);
+      border: 1px solid rgba(239,68,68,0.3);
+      border-radius: 3px;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    /* ── Blink cursor ───────────────────────────────────────── */
+    @keyframes blink { 0%,49% { opacity: 1; } 50%,100% { opacity: 0; } }
+    .cursor::after { content: '█'; animation: blink 1s step-end infinite; color: var(--red); margin-left: 2px; }
+
+    /* ── OSINT result card ───────────────────────────────────── */
+    .breach-card {
+      background: rgba(8,14,26,0.7);
+      border: 1px solid rgba(239,68,68,0.15);
+      border-left: 3px solid var(--red);
+      border-radius: 3px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+    }
+    .no-breach-card {
+      background: rgba(8,14,26,0.7);
+      border: 1px solid rgba(34,197,94,0.2);
+      border-left: 3px solid var(--green);
+      border-radius: 3px;
+      padding: 12px 14px;
+    }
+
+    /* ── Fade-in animation ──────────────────────────────────── */
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .fade-in-up { animation: fadeInUp 0.5s ease forwards; }
+
+    /* ── Pulse dot ──────────────────────────────────────────── */
+    @keyframes pulse-dot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50%       { opacity: 0.5; transform: scale(1.4); }
+    }
+    .pulse-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--green);
+      animation: pulse-dot 2s ease-in-out infinite;
+      display: inline-block;
+    }
+
+    /* ── Input group ─────────────────────────────────────────── */
+    .input-row {
+      display: flex;
+      gap: 8px;
+    }
+    .cyber-input {
+      flex: 1;
+      background: rgba(8,14,26,0.9);
+      border: 1px solid rgba(239,68,68,0.25);
+      color: var(--slate-200);
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 0.85rem;
+      padding: 9px 14px;
+      outline: none;
+      border-radius: 3px;
+      transition: border-color 0.2s;
+    }
+    .cyber-input::placeholder { color: var(--slate-600); }
+    .cyber-input:focus { border-color: rgba(239,68,68,0.5); }
+
+    /* ── Tag/chip ─────────────────────────────────────────────── */
+    .tag {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 0.7rem;
+      background: rgba(30,41,59,0.8);
+      border: 1px solid rgba(71,85,105,0.4);
+      color: var(--slate-400);
+      padding: 2px 8px;
+      border-radius: 2px;
+    }
+
+    /* ── Prediction bar ─────────────────────────────────────── */
+    .pred-bar {
+      height: 4px;
+      border-radius: 2px;
+      background: linear-gradient(90deg, rgba(239,68,68,0.6), rgba(249,115,22,0.6));
+      transition: width 0.8s ease;
+    }
+
+    /* ── Alert fired pulse ──────────────────────────────────── */
+    @keyframes alert-flash {
+      0%,100% { box-shadow: 0 0 0 0 rgba(239,68,68,0); }
+      50%      { box-shadow: 0 0 0 6px rgba(239,68,68,0.2); }
+    }
+    .alert-pulse { animation: alert-flash 1.5s ease 3; }
+
+    /* ── Scrollbar ───────────────────────────────────────────── */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: var(--slate-950); }
+    ::-webkit-scrollbar-thumb { background: rgba(239,68,68,0.3); border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(239,68,68,0.5); }
+  </style>
+</head>
+<body>
+
+<!-- Background effects -->
+<div class="grid-bg"></div>
+<div class="scanlines"></div>
+
+<div class="relative z-10 min-h-screen flex flex-col">
+
+  <!-- ══════════════════════════════════════════════════════════
+       HEADER
+  ══════════════════════════════════════════════════════════ -->
+  <header class="border-b border-red-900/30 bg-slate-950/80 backdrop-blur-md sticky top-0 z-50">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <!-- Logo mark -->
+        <div class="w-8 h-8 relative flex items-center justify-center border border-red-600/50" style="clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);">
+          <svg class="w-4 h-4 text-red-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+          </svg>
+        </div>
+        <div>
+          <div class="heading text-sm text-white leading-none">CYBER FIRST AID CLINIC</div>
+          <div class="mono text-xs text-red-600/70 leading-none mt-0.5">ENTERPRISE EDITION · TIER-1 SOC</div>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <span class="pulse-dot"></span>
+        <span class="mono text-xs text-slate-500">SYSTEM OPERATIONAL</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- ══════════════════════════════════════════════════════════
+       HERO
+  ══════════════════════════════════════════════════════════ -->
+  <section class="max-w-6xl mx-auto px-4 pt-12 pb-8 text-center">
+    <div class="mono text-xs text-red-500/70 mb-3 tracking-widest">// AUTOMATED INCIDENT RESPONSE SYSTEM //</div>
+    <h1 class="heading header-glow text-4xl md:text-5xl text-white mb-4 leading-tight">
+      DESCRIBE YOUR<br/>
+      <span class="text-red-500">CYBER INCIDENT</span>
+    </h1>
+    <p class="text-slate-400 max-w-xl mx-auto text-sm leading-relaxed">
+      Our hybrid AI pipeline classifies your incident in real-time and delivers hardcoded, hallucination-proof recovery protocols — never improvised, always verified.
+    </p>
+    <div class="accent-line mt-8 max-w-2xl mx-auto"></div>
+  </section>
+
+  <!-- ══════════════════════════════════════════════════════════
+       MAIN CONTENT
+  ══════════════════════════════════════════════════════════ -->
+  <main class="max-w-6xl mx-auto px-4 pb-16 w-full flex-1">
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+      <!-- LEFT COLUMN: Input + tools -->
+      <div class="lg:col-span-1 flex flex-col gap-5">
+
+        <!-- Incident Input Panel -->
+        <div class="panel p-5">
+          <div class="flex items-center gap-2 mb-4">
+            <svg class="w-4 h-4 text-red-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+            </svg>
+            <span class="heading text-sm text-white">INCIDENT REPORT</span>
+          </div>
+          <textarea
+            id="incidentText"
+            class="cyber-textarea"
+            rows="8"
+            placeholder="Describe what is happening in plain language...
+
+Example: 'I received an email from my bank asking me to verify my credentials. I clicked the link and entered my password before realizing the URL was wrong.'"
+          ></textarea>
+          <div class="flex justify-between items-center mt-2 mb-4">
+            <span id="charCount" class="mono text-xs text-slate-600">0 / 4000</span>
+            <span class="tag">Encrypted in transit</span>
+          </div>
+          <button id="triageBtn" class="btn-primary w-full" onclick="runTriage()">
+            <span id="triageBtnContent" class="flex items-center justify-center gap-2">
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+              </svg>
+              RUN TRIAGE
+            </span>
+          </button>
+        </div>
+
+        <!-- OSINT Panel -->
+        <div class="panel p-5">
+          <div class="flex items-center gap-2 mb-3">
+            <svg class="w-4 h-4 text-cyan-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+            </svg>
+            <span class="heading text-sm text-white">EMAIL BREACH SCAN</span>
+          </div>
+          <p class="text-xs text-slate-500 mb-3 leading-relaxed">Check if an email address appears in known data breach databases.</p>
+          <div class="input-row mb-3">
+            <input
+              id="osintEmail"
+              type="email"
+              class="cyber-input"
+              placeholder="target@domain.com"
+            />
+            <button class="btn-secondary" onclick="runOsint()">SCAN</button>
+          </div>
+          <div id="osintResult" class="hidden"></div>
+        </div>
+
+        <!-- System Info Panel -->
+        <div class="panel p-5">
+          <div class="heading text-sm text-white mb-3">PIPELINE STATUS</div>
+          <div class="space-y-2.5">
+            <div class="flex justify-between items-center">
+              <span class="text-xs text-slate-500">ML CLASSIFIER</span>
+              <span class="mono text-xs text-green-500">● ONLINE</span>
+            </div>
+            <div class="flex justify-between items-center">
+              <span class="text-xs text-slate-500">MODEL TYPE</span>
+              <span class="mono text-xs text-slate-400">TF-IDF + LR</span>
+            </div>
+            <div class="flex justify-between items-center">
+              <span class="text-xs text-slate-500">PROTOCOLS LOADED</span>
+              <span class="mono text-xs text-slate-400">8 CATEGORIES</span>
+            </div>
+            <div class="flex justify-between items-center">
+              <span class="text-xs text-slate-500">AI COMMUNICATOR</span>
+              <span class="mono text-xs text-cyan-500">● GEMINI 2.0</span>
+            </div>
+            <div class="flex justify-between items-center">
+              <span class="text-xs text-slate-500">WEBHOOK ALERTS</span>
+              <span class="mono text-xs text-orange-500">● ACTIVE</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- RIGHT COLUMN: Results -->
+      <div class="lg:col-span-2 flex flex-col gap-5">
+
+        <!-- Initial placeholder -->
+        <div id="placeholder" class="panel p-8 flex flex-col items-center justify-center text-center" style="min-height: 300px;">
+          <svg class="w-12 h-12 text-slate-700 mb-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+          </svg>
+          <div class="heading text-lg text-slate-600 mb-2">AWAITING INCIDENT DATA</div>
+          <p class="text-xs text-slate-700 max-w-xs leading-relaxed">Describe your incident on the left and click RUN TRIAGE to receive immediate, protocol-driven recovery steps.</p>
+        </div>
+
+        <!-- Loading skeleton -->
+        <div id="loadingPanel" class="panel p-6 hidden">
+          <div class="flex items-center gap-3 mb-5">
+            <div class="spinner"></div>
+            <span class="mono text-sm text-red-500 cursor">ANALYZING INCIDENT</span>
+          </div>
+          <div class="space-y-3">
+            <div class="shimmer-line w-3/4"></div>
+            <div class="shimmer-line w-full"></div>
+            <div class="shimmer-line w-5/6"></div>
+            <div class="shimmer-line w-2/3 mt-5"></div>
+            <div class="shimmer-line w-full"></div>
+            <div class="shimmer-line w-4/5"></div>
+            <div class="shimmer-line w-3/4 mt-5"></div>
+            <div class="shimmer-line w-full"></div>
+          </div>
+        </div>
+
+        <!-- Results panel (hidden until populated) -->
+        <div id="resultsPanel" class="hidden flex flex-col gap-5">
+
+          <!-- Classification header -->
+          <div id="classificationCard" class="panel p-5 fade-in-up">
+            <div class="flex flex-wrap items-start justify-between gap-3 mb-4">
+              <div>
+                <div class="mono text-xs text-slate-500 mb-1">INCIDENT CLASSIFICATION</div>
+                <h2 id="incidentLabel" class="heading text-2xl text-white"></h2>
+              </div>
+              <div class="flex flex-col items-end gap-2">
+                <div id="severityBadge"></div>
+                <div id="alertBadge" class="hidden">
+                  <span class="badge badge-critical">
+                    <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>
+                    IT ALERT DISPATCHED
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Confidence score -->
+            <div class="mb-4">
+              <div class="flex justify-between mb-1.5">
+                <span class="mono text-xs text-slate-500">ML CONFIDENCE SCORE</span>
+                <span id="confScore" class="mono text-xs text-red-400"></span>
+              </div>
+              <div class="conf-bar-track">
+                <div id="confBar" class="conf-bar-fill" style="width: 0%"></div>
+              </div>
+            </div>
+
+            <!-- Top predictions breakdown -->
+            <div id="predictionsBreakdown" class="hidden">
+              <div class="mono text-xs text-slate-500 mb-2">CLASSIFIER BREAKDOWN</div>
+              <div id="predictionsList" class="space-y-1.5"></div>
+            </div>
+
+            <!-- Action buttons -->
+            <div class="flex flex-wrap gap-2 mt-4 pt-4 border-t border-slate-800">
+              <button id="pdfBtn" class="btn-secondary" onclick="generateReport()">
+                <span class="flex items-center gap-1.5">
+                  <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                  </svg>
+                  GENERATE PDF REPORT
+                </span>
+              </button>
+              <button class="btn-secondary" onclick="document.getElementById('incidentText').value=''; document.getElementById('placeholder').classList.remove('hidden'); document.getElementById('resultsPanel').classList.add('hidden'); currentData=null;">
+                NEW INCIDENT
+              </button>
+            </div>
+          </div>
+
+          <!-- AI Response -->
+          <div id="aiCard" class="panel p-5 fade-in-up" style="animation-delay:0.1s">
+            <div class="flex items-center gap-2 mb-4">
+              <svg class="w-4 h-4 text-cyan-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/>
+              </svg>
+              <span class="heading text-sm text-white">AI INCIDENT ADVISOR</span>
+              <span class="tag ml-auto">Gemini 2.0 Flash</span>
+            </div>
+            <p id="aiResponse" class="ai-prose text-slate-300"></p>
+          </div>
+
+          <!-- Recovery Steps -->
+          <div id="stepsCard" class="panel p-5 fade-in-up" style="animation-delay:0.2s">
+            <div class="flex items-center gap-2 mb-4">
+              <svg class="w-4 h-4 text-red-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/>
+              </svg>
+              <span class="heading text-sm text-white">RECOVERY PROTOCOL</span>
+              <span class="tag ml-auto">Deterministic · Verified</span>
+            </div>
+            <div id="stepsList" class="divide-y divide-slate-800/50"></div>
+          </div>
+
+        </div>
+
+        <!-- Error panel -->
+        <div id="errorPanel" class="panel p-5 hidden fade-in-up border-red-900/40">
+          <div class="flex items-center gap-2 mb-3">
+            <svg class="w-5 h-5 text-red-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+            <span class="heading text-sm text-red-400">SYSTEM ERROR</span>
+          </div>
+          <p id="errorMsg" class="mono text-sm text-slate-400"></p>
+        </div>
+
+      </div>
+    </div>
+  </main>
+
+  <!-- ══════════════════════════════════════════════════════════
+       FOOTER
+  ══════════════════════════════════════════════════════════ -->
+  <footer class="border-t border-slate-900 py-5 text-center">
+    <p class="mono text-xs text-slate-700">
+      CYBER FIRST AID CLINIC · ENTERPRISE EDITION · NOT A SUBSTITUTE FOR PROFESSIONAL CYBERSECURITY COUNSEL
+    </p>
+  </footer>
+
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════
+     JAVASCRIPT
+══════════════════════════════════════════════════════════════ -->
+<script>
+  // ── State ──────────────────────────────────────────────────────
+  let currentData = null;
+
+  // ── Char counter ───────────────────────────────────────────────
+  document.getElementById('incidentText').addEventListener('input', function () {
+    document.getElementById('charCount').textContent = `${this.value.length} / 4000`;
+  });
+
+  // ── Helpers ────────────────────────────────────────────────────
+  function showLoading() {
+    document.getElementById('placeholder').classList.add('hidden');
+    document.getElementById('resultsPanel').classList.add('hidden');
+    document.getElementById('errorPanel').classList.add('hidden');
+    document.getElementById('loadingPanel').classList.remove('hidden');
+
+    const btn = document.getElementById('triageBtn');
+    btn.disabled = true;
+    document.getElementById('triageBtnContent').innerHTML = `
+      <span class="spinner" style="width:16px;height:16px;border-width:2px;"></span>
+      ANALYZING...
+    `;
+  }
+
+  function hideLoading() {
+    document.getElementById('loadingPanel').classList.add('hidden');
+    const btn = document.getElementById('triageBtn');
+    btn.disabled = false;
+    document.getElementById('triageBtnContent').innerHTML = `
+      <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+      </svg>
+      RUN TRIAGE
+    `;
+  }
+
+  function showError(msg) {
+    hideLoading();
+    document.getElementById('errorPanel').classList.remove('hidden');
+    document.getElementById('errorMsg').textContent = msg;
+  }
+
+  function getSeverityClass(severity) {
+    switch (severity) {
+      case 'CRITICAL': return 'badge-critical';
+      case 'HIGH':     return 'badge-high';
+      case 'MEDIUM':   return 'badge-medium';
+      default:         return 'badge-low';
+    }
+  }
+
+  function getPanelClass(severity) {
+    switch (severity) {
+      case 'CRITICAL': return 'panel-critical';
+      case 'HIGH':     return 'panel-high';
+      case 'MEDIUM':   return 'panel-medium';
+      default:         return '';
+    }
+  }
+
+  // ── Triage ─────────────────────────────────────────────────────
+  async function runTriage() {
+    const text = document.getElementById('incidentText').value.trim();
+    if (!text) {
+      showError('Please describe your incident before running triage.');
+      return;
+    }
+
+    showLoading();
+
+    try {
+      const response = await fetch('/api/triage', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        showError(data.error || 'An unexpected error occurred.');
+        return;
+      }
+
+      currentData = { ...data, user_text: text };
+      renderResults(data);
+
+    } catch (err) {
+      showError(`Network error: ${err.message}`);
+    } finally {
+      hideLoading();
+    }
+  }
+
+  function renderResults(data) {
+    // Incident label
+    document.getElementById('incidentLabel').textContent = data.incident_label;
+
+    // Severity badge
+    document.getElementById('severityBadge').innerHTML = `
+      <span class="badge ${getSeverityClass(data.severity)}">
+        <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
+          <circle cx="10" cy="10" r="4"/>
+        </svg>
+        ${data.severity}
+      </span>
+    `;
+
+    // Alert badge
+    if (data.alert_fired) {
+      document.getElementById('alertBadge').classList.remove('hidden');
+    }
+
+    // Update panel accent
+    const card = document.getElementById('classificationCard');
+    card.className = `panel p-5 fade-in-up ${getPanelClass(data.severity)}`;
+
+    // Confidence bar (animate after render)
+    const pct = Math.round(data.confidence * 100);
+    document.getElementById('confScore').textContent = `${pct}%`;
+    setTimeout(() => {
+      document.getElementById('confBar').style.width = `${pct}%`;
+    }, 100);
+
+    // Predictions breakdown
+    if (data.top_predictions && data.top_predictions.length > 0) {
+      const list = document.getElementById('predictionsList');
+      list.innerHTML = data.top_predictions.map(p => `
+        <div>
+          <div class="flex justify-between mb-0.5">
+            <span class="text-xs text-slate-400">${p.label}</span>
+            <span class="mono text-xs text-slate-500">${(p.confidence * 100).toFixed(1)}%</span>
+          </div>
+          <div class="conf-bar-track" style="height:3px;">
+            <div class="pred-bar" style="width: ${(p.confidence * 100).toFixed(1)}%"></div>
+          </div>
+        </div>
+      `).join('');
+      document.getElementById('predictionsBreakdown').classList.remove('hidden');
+    }
+
+    // AI response
+    document.getElementById('aiResponse').textContent = data.ai_response || '';
+
+    // Steps
+    const stepsList = document.getElementById('stepsList');
+    stepsList.innerHTML = (data.steps || []).map((step, i) => `
+      <div class="step-item">
+        <span class="step-num">[${String(i + 1).padStart(2, '0')}]</span>
+        <span class="step-text">${escapeHtml(step)}</span>
+      </div>
+    `).join('');
+
+    // Show results
+    document.getElementById('resultsPanel').classList.remove('hidden');
+
+    // Scroll to results on mobile
+    if (window.innerWidth < 1024) {
+      document.getElementById('resultsPanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }
+
+  // ── PDF Report ─────────────────────────────────────────────────
+  async function generateReport() {
+    if (!currentData) return;
+
+    const btn = document.getElementById('pdfBtn');
+    btn.disabled = true;
+    btn.innerHTML = `<span class="flex items-center gap-1.5"><span class="spinner" style="width:14px;height:14px;border-width:2px;"></span> GENERATING...</span>`;
+
+    try {
+      const response = await fetch('/api/report', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          incident_label: currentData.incident_label,
+          severity:        currentData.severity,
+          confidence:      currentData.confidence,
+          user_text:       currentData.user_text,
+          steps:           currentData.steps,
+          ai_response:     currentData.ai_response,
+        }),
+      });
+
+      if (!response.ok) {
+        const err = await response.json();
+        alert('PDF generation failed: ' + (err.error || 'Unknown error'));
+        return;
+      }
+
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `incident_report_${Date.now()}.pdf`;
+      a.click();
+      URL.revokeObjectURL(url);
+
+    } catch (err) {
+      alert('Network error during PDF generation: ' + err.message);
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = `
+        <span class="flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+          </svg>
+          GENERATE PDF REPORT
+        </span>
+      `;
+    }
+  }
+
+  // ── OSINT ──────────────────────────────────────────────────────
+  async function runOsint() {
+    const email = document.getElementById('osintEmail').value.trim();
+    if (!email) {
+      document.getElementById('osintResult').innerHTML = `<p class="mono text-xs text-red-500 mt-2">Please enter an email address.</p>`;
+      document.getElementById('osintResult').classList.remove('hidden');
+      return;
+    }
+
+    const result = document.getElementById('osintResult');
+    result.classList.remove('hidden');
+    result.innerHTML = `<div class="flex items-center gap-2 mt-2"><div class="spinner" style="width:14px;height:14px;border-width:2px;"></div><span class="mono text-xs text-slate-500">Scanning breach databases...</span></div>`;
+
+    try {
+      const response = await fetch('/api/osint', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        result.innerHTML = `<p class="mono text-xs text-red-500 mt-2">${data.error}</p>`;
+        return;
+      }
+
+      renderOsintResult(data);
+
+    } catch (err) {
+      result.innerHTML = `<p class="mono text-xs text-red-500 mt-2">Error: ${err.message}</p>`;
+    }
+  }
+
+  function renderOsintResult(data) {
+    const container = document.getElementById('osintResult');
+
+    if (data.breach_count === 0) {
+      container.innerHTML = `
+        <div class="no-breach-card mt-2">
+          <div class="mono text-xs text-green-500 mb-1">✓ NO BREACHES FOUND</div>
+          <div class="text-xs text-slate-400">This email does not appear in our mock breach database.</div>
+        </div>
+        <div class="mono text-xs text-slate-700 mt-2">${data.disclaimer}</div>
+      `;
+      return;
+    }
+
+    const breachCards = data.breaches.map(b => `
+      <div class="breach-card">
+        <div class="flex justify-between items-start mb-1">
+          <span class="mono text-xs text-red-400">${escapeHtml(b.name)}</span>
+          <span class="mono text-xs text-slate-600">${escapeHtml(b.date)}</span>
+        </div>
+        <div class="text-xs text-slate-400 mb-1.5">${escapeHtml(b.description)}</div>
+        <div class="flex flex-wrap gap-1">
+          ${b.data_classes.map(dc => `<span class="tag">${escapeHtml(dc)}</span>`).join('')}
+        </div>
+      </div>
+    `).join('');
+
+    container.innerHTML = `
+      <div class="mt-2">
+        <div class="mono text-xs text-red-500 mb-2">⚠ ${data.breach_count} BREACH(ES) DETECTED</div>
+        ${breachCards}
+        <div class="mono text-xs text-slate-700 leading-relaxed">${data.disclaimer}</div>
+      </div>
+    `;
+  }
+
+  // ── XSS safety ─────────────────────────────────────────────────
+  function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.appendChild(document.createTextNode(text));
+    return div.innerHTML;
+  }
+
+  // ── Keyboard shortcut: Ctrl+Enter / Cmd+Enter to triage ────────
+  document.getElementById('incidentText').addEventListener('keydown', function (e) {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+      e.preventDefault();
+      runTriage();
+    }
+  });
+</script>
+</body>
+</html>

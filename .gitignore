@@ -1,0 +1,17 @@
+# Ignore environment variables
+# Environment variables & secrets
+.env
+*.env
+!.env.example
+
+# Python cache & virtual environments
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+*.egg-info/
+
+# Trained model binaries (optional: remove if you want to commit the model)
+model/*.joblib
